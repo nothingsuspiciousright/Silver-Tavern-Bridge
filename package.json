@@ -1,0 +1,22 @@
+{
+  "name": "silver-tavern-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "archiver": "7.0.1",
+    "jsqr": "1.4.0"
+  },
+  "devDependencies": {
+    "express": "4.21.2",
+    "playwright": "1.56.1"
+  },
+  "license": "AGPL-3.0-only"
+}

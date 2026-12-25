@@ -1,0 +1,31 @@
+name: Tavern Bridge tests
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/checkout@v4
+        with:
+          repository: nothingsuspiciousright/Silver-Grimoire
+          ref: 8c92a9ea08cd85cdf348155209f0621e4276364c
+          path: receiver
+      - run: npm ci --prefix receiver --ignore-scripts --no-audit --no-fund
+      - run: npm test
+        env:
+          SILVER_GRIMOIRE_TEST_ROOT: ${{ github.workspace }}/receiver
+      - uses: actions/checkout@v4
+        with:
+          repository: SillyTavern/SillyTavern
+          ref: 591f1ebe607ef8939317be695b4c6235b98ae4fc
+          path: tavern
+      - run: npm ci --prefix tavern --omit=dev --ignore-scripts --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: bash test/native-st-smoke.sh
+        env:
+          SILLY_TAVERN_TEST_ROOT: ${{ github.workspace }}/tavern
+          SILVER_GRIMOIRE_TEST_ROOT: ${{ github.workspace }}/receiver

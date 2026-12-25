@@ -1,0 +1,11 @@
+node_modules/
+*.zip
+*.enc
+*.log
+.env
+coverage/
+test-results/
+
+.playwright-browsers/
+receiver/
+tavern/

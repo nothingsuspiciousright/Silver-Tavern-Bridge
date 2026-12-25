@@ -1,0 +1,12 @@
+import {chromium,devices} from 'playwright';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+if(!process.env.ST_TEST_URL||!process.env.SILVER_GRIMOIRE_TEST_ROOT)throw Error('Use isolated native fixture, see test/native-st-smoke.sh');
+const {default:qrcode}=await import(pathToFileURL(resolve(process.env.SILVER_GRIMOIRE_TEST_ROOT,'public/starbridge-qr.js')).href);
+const origin=process.env.ST_TEST_URL,url=origin+'/api/plugins/silver-tavern-bridge/';
+const b=await chromium.launch({args:['--no-sandbox']});try{for(const opts of [{viewport:{width:1200,height:800}},{...devices['Pixel 7']}]){const context=await b.newContext(opts),page=await context.newPage();const errors=[];await page.addInitScript(()=>Object.defineProperty(window,'BarcodeDetector',{value:undefined,configurable:true}));page.on('pageerror',e=>errors.push(String(e)));await page.goto(url);await page.locator('#categories input').first().waitFor();assert.equal(await page.locator('#categories input').count(),9);const p={ip:'192.168.1.25',port:12345,ticket:randomBytes(32).toString('base64url'),key:randomBytes(32).toString('base64url')};const code='TV1.'+Buffer.from(JSON.stringify(p)).toString('base64url'),qr=qrcode(0,'M');qr.addData(code);qr.make();const gif=Buffer.from(qr.createDataURL(6,24).split(',')[1],'base64');
+// Force the local jsQR path even where Chromium provides BarcodeDetector.
+await page.locator('#image-file').setInputFiles({name:'qr.gif',mimeType:'image/gif',buffer:gif});await page.waitForFunction(()=>document.querySelector('#destination').textContent.includes('192.168.1.25:12345'));assert.equal(await page.locator('#code').inputValue(),code);
+for(const x of await page.locator('#categories input').all())if(await x.getAttribute('value')!=='chats')await x.uncheck();await page.locator('#preview').click();await page.waitForFunction(()=>document.querySelector('#inventory').textContent.includes('Всего 1 файлов'));assert.ok(await page.locator('#send').isEnabled());assert.equal(errors.length,0,errors.join('\n'));await page.goto(origin+'/');const shortcut=page.locator('#silver-tavern-bridge-shortcut a');await shortcut.waitFor({state:'attached',timeout:30000});assert.equal(await shortcut.getAttribute('href'),'/api/plugins/silver-tavern-bridge/');console.log(opts.isMobile?'mobile passed':'desktop passed','native ST extension shortcut, CSRF/profile preview + local image QR');await context.close()}}finally{await b.close()}

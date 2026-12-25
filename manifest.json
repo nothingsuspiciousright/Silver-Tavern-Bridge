@@ -1,0 +1,9 @@
+{
+  "display_name": "Silver Tavern Bridge",
+  "loading_order": 80,
+  "requires": [],
+  "js": "client/extension.js",
+  "author": "nothingsuspiciousright",
+  "version": "0.1.0",
+  "homePage": "https://github.com/nothingsuspiciousright/Silver-Tavern-Bridge"
+}
